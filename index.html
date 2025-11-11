@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Projetos</title>
+    
+    <style>
+        :root {
+            --cor-primaria: #005f73;
+            --cor-secundaria: #0096c7;
+            --cor-fundo: #f0f8ff;
+            --cor-borda: #dee2e6;
+            --cor-sucesso: #2a9d8f;
+            --cor-erro: #e76f51;
+            --sombra: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--cor-fundo);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: var(--sombra);
+        }
+
+        h1, h2 {
+            color: var(--cor-primaria);
+            border-bottom: 2px solid var(--cor-secundaria);
+            padding-bottom: 5px;
+        }
+
+        /* Controles (Login Simulado e Formulário) */
+        .controles {
+            display: flex;
+            flex-wrap: wrap; /* Isto torna responsivo */
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .bloco-controle {
+            flex: 1; /* Ocupa espaço disponível */
+            min-width: 250px; /* Garante que não fique muito pequeno */
+            padding: 15px;
+            border: 1px solid var(--cor-borda);
+            border-radius: 8px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        select, input[type="text"], input[type="date"], button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid var(--cor-borda);
+            border-radius: 4px;
+            box-sizing: border-box; /* Garante que o padding não quebre o layout */
+        }
+
+        button {
+            background-color: var(--cor-secundaria);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s;
+        }
+        
+        button.btn-perigo {
+             background-color: var(--cor-erro);
+        }
+
+        button:hover {
+            background-color: var(--cor-primaria);
+        }
+
+        /* Lista de Projetos */
+        .projeto-card {
+            background-color: #fdfdfd;
+            border: 1px solid var(--cor-borda);
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .projeto-card h3 {
+            margin-top: 0;
+            color: var(--cor-primaria);
+        }
+
+        /* Notificações (Erros e Sucesso) */
+        .notificacao {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            color: white;
+            display: none; /* Começa escondido */
+        }
+        .notificacao.sucesso {
+            background-color: var(--cor-sucesso);
+        }
+        .notificacao.erro {
+            background-color: var(--cor-erro);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Gerenciador de Projetos</h1>
+
+        <div id="notificacao" class="notificacao"></div>
+
+        <div class="controles">
+            <div class="bloco-controle">
+                <h2>Simular Login</h2>
+                <label for="usuario-selector">Usuário Atual:</label>
+                <select id="usuario-selector">
+                    <option value="1">Supervisor (ID 1)</option>
+                    <option value="2">Operacional (ID 2)</option>
+                </select>
+                <p>Mude o usuário para testar as permissões.</p>
+            </div>
+            
+            <div class="bloco-controle" id="form-supervisor">
+                <h2>Novo Projeto (Supervisor)</h2>
+                <form id="form-novo-projeto">
+                    <label for="nome-projeto">Nome do Projeto:</label>
+                    <input type="text" id="nome-projeto" required>
+                    
+                    <label for="data-prevista">Data Prevista (Entrega):</label>
+                    <input type="date" id="data-prevista" required>
+                    
+                    <button type="submit">Criar Projeto</button>
+                </form>
+            </div>
+        </div>
+
+        <h2>Projetos Atuais</h2>
+        <div id="lista-projetos">
+            <p>Carregando projetos...</p>
+        </div>
+    </div>
+
+    <script>
+        // O endereço da nossa API Java (Passo 4)
+        const API_URL = 'http://localhost:8080/api';
+
+        // 1. "Mapear" os elementos do HTML para o JavaScript
+        const usuarioSelector = document.getElementById('usuario-selector');
+        const formSupervisor = document.getElementById('form-supervisor');
+        const formNovoProjeto = document.getElementById('form-novo-projeto');
+        const listaProjetos = document.getElementById('lista-projetos');
+        const notificacao = document.getElementById('notificacao');
+
+        // 2. FUNÇÃO: Mostrar ou esconder o formulário do Supervisor
+        function atualizarVisibilidade() {
+            const idUsuario = usuarioSelector.value;
+            
+            // Se for '1' (Supervisor), mostra o formulário.
+            // Se for '2' (Operacional), esconde.
+            if (idUsuario === '1') {
+                formSupervisor.style.display = 'block';
+            } else {
+                formSupervisor.style.display = 'none';
+            }
+        }
+
+        // 3. FUNÇÃO: Mostrar uma notificação (de sucesso ou erro)
+        function mostrarNotificacao(mensagem, tipo = 'erro') {
+            notificacao.textContent = mensagem;
+            notificacao.className = `notificacao ${tipo}`; // ex: "notificacao erro"
+            notificacao.style.display = 'block';
+            
+            // Esconde a notificação depois de 5 segundos
+            setTimeout(() => {
+                notificacao.style.display = 'none';
+            }, 5000);
+        }
+
+        // 4. FUNÇÃO (GET): Carregar e exibir todos os projetos da API
+        async function carregarProjetos() {
+            try {
+                // Esta é a chamada para o nosso Controller (Passo 4)
+                const response = await fetch(`${API_URL}/projetos`);
+                
+                if (!response.ok) {
+                    throw new Error('Falha ao carregar dados da API.');
+                }
+                
+                const projetos = await response.json();
+                
+                // Limpa a lista antes de adicionar os novos
+                listaProjetos.innerHTML = ''; 
+                
+                if (projetos.length === 0) {
+                    listaProjetos.innerHTML = '<p>Nenhum projeto encontrado.</p>';
+                    return;
+                }
+                
+                // Cria um "card" HTML para cada projeto
+                projetos.forEach(projeto => {
+                    const card = document.createElement('div');
+                    card.className = 'projeto-card';
+                    card.innerHTML = `
+                        <h3>${projeto.nome} (ID: ${projeto.id})</h3>
+                        <p>Início: ${projeto.dataInicio || 'N/A'}</p>
+                        <p>Previsto: ${projeto.dataEntregaPrevista || 'N/A'}</p>
+                        `;
+                    listaProjetos.appendChild(card);
+                });
+
+            } catch (erro) {
+                mostrarNotificacao(`Erro ao carregar projetos: ${erro.message}`, 'erro');
+            }
+        }
+
+        // 5. FUNÇÃO (POST): Enviar o formulário de novo projeto
+        async function criarNovoProjeto(event) {
+            event.preventDefault(); // Impede o recarregamento da página
+
+            const idUsuario = usuarioSelector.value;
+            const nome = document.getElementById('nome-projeto').value;
+            const dataPrevista = document.getElementById('data-prevista').value;
+
+            // Prepara o "carrinho" de dados (DTO)
+            const dadosDTO = {
+                nome: nome,
+                dataPrevista: dataPrevista
+            };
+            
+            try {
+                // Esta é a chamada POST para o nosso Controller (Passo 4)
+                const response = await fetch(`${API_URL}/projetos`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // O "passe de segurança" simulado!
+                        'X-Usuario-ID': idUsuario 
+                    },
+                    body: JSON.stringify(dadosDTO)
+                });
+                
+                if (response.status === 201) { // 201 = Created
+                    mostrarNotificacao('Projeto criado com sucesso!', 'sucesso');
+                    formNovoProjeto.reset(); // Limpa o formulário
+                    carregarProjetos(); // Atualiza a lista de projetos
+                
+                } else {
+                    // Se o status for 403 (Proibido) ou 404 (Não Encontrado)
+                    const erroJson = await response.json();
+                    throw new Error(erroJson.erro); // Pega a mensagem do nosso "GlobalExceptionHandler"
+                }
+
+            } catch (erro) {
+                // Aqui é onde o erro "Acesso Negado" vai aparecer!
+                mostrarNotificacao(`Erro: ${erro.message}`, 'erro');
+            }
+        }
+
+        // 6. INICIALIZAÇÃO: O que fazer quando a página carregar
+        document.addEventListener('DOMContentLoaded', () => {
+            // "Ouvir" por mudanças no seletor de usuário
+            usuarioSelector.addEventListener('change', atualizarVisibilidade);
+            
+            // "Ouvir" pelo envio (submit) do formulário
+            formNovoProjeto.addEventListener('submit', criarNovoProjeto);
+            
+            // Funções iniciais
+            atualizarVisibilidade(); // Esconde o form se o Operacional estiver selecionado
+            carregarProjetos();    // Busca os projetos na API
+        });
+
+    </script>
+</body>
+</html>
