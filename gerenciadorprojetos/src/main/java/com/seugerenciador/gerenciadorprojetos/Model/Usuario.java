@@ -1,79 +1,93 @@
 package com.seugerenciador.gerenciadorprojetos.Model;
 
-import jakarta.persistence.*; // Importante: usar jakarta.persistence
+import jakarta.persistence.*;
 import java.util.List;
 
-@Entity // Diz ao JPA: "Esta classe é uma tabela no banco de dados"
-@Table(name = "usuarios") // Define o nome da tabela
+@Entity
+@Table(name = "usuarios")
 public class Usuario {
     
-    @Id // Marca este campo como a "Chave Primária" (o ID único)
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // Diz ao banco para gerar o ID automaticamente
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
     private String nome;
     
-    @Column(unique = true) // O login não pode ser repetido
+    @Column(unique = true)
     private String login;
     
     private String senha;
     
-    @Enumerated(EnumType.STRING) // Grava o Enum como texto (ex: "SUPERVISOR")
+    @Enumerated(EnumType.STRING)
     private NivelAcesso nivel;
     
-    // Relacionamento: Um usuário pode fazer várias entregas
-    @OneToMany(mappedBy = "usuarioResponsavel") // "Um" Usuário para "Muitas" Entregas
+    @OneToMany(mappedBy = "usuarioResponsavel")
     private List<RegistroEntrega> entregasFeitas;
 
-    // Construtor vazio (obrigatório para o JPA)
+    // --- NOVA LIGAÇÃO (Passo 6) ---
+    // Lista de etapas que este usuário (Supervisor) é responsável
+    @OneToMany(mappedBy = "supervisorResponsavel")
+    private List<Subprojeto> etapasResponsaveis;
+    
+    // Construtor vazio
     public Usuario() {}
 
+    // --- GETTERS E SETTERS ---
+    // (Incluindo o novo)
+    
     public Long getId() {
         return id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getLogin() {
-        return login;
-    }
-
-    public String getSenha() {
-        return senha;
-    }
-
-    public NivelAcesso getNivel() {
-        return nivel;
-    }
-
-    public List<RegistroEntrega> getEntregasFeitas() {
-        return entregasFeitas;
     }
 
     public void setId(Long id) {
         this.id = id;
     }
 
+    public String getNome() {
+        return nome;
+    }
+
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getLogin() {
+        return login;
     }
 
     public void setLogin(String login) {
         this.login = login;
     }
 
+    public String getSenha() {
+        return senha;
+    }
+
     public void setSenha(String senha) {
         this.senha = senha;
+    }
+
+    public NivelAcesso getNivel() {
+        return nivel;
     }
 
     public void setNivel(NivelAcesso nivel) {
         this.nivel = nivel;
     }
 
+    public List<RegistroEntrega> getEntregasFeitas() {
+        return entregasFeitas;
+    }
+
     public void setEntregasFeitas(List<RegistroEntrega> entregasFeitas) {
         this.entregasFeitas = entregasFeitas;
     }
 
+    public List<Subprojeto> getEtapasResponsaveis() {
+        return etapasResponsaveis;
+    }
+
+    public void setEtapasResponsaveis(List<Subprojeto> etapasResponsaveis) {
+        this.etapasResponsaveis = etapasResponsaveis;
+    }
 }
